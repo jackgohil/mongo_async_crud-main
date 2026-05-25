@@ -3,6 +3,7 @@
     "name": "Wings - Mental Health Stories",
     "slug": "mental-health-stories",
     "version": "1.0.0",
+    "owner": "replace-with-your-expo-username",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -25,6 +26,12 @@
     },
     "plugins": [
       "expo-router"
-    ]
+    ],
+    "extra": {
+      "apiUrl": "http://localhost:3500",
+      "eas": {
+        "projectId": "replace-with-your-eas-project-id"
+      }
+    }
   }
 }

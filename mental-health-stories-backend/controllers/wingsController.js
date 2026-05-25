@@ -1,6 +1,8 @@
 const Wing = require('../model/Wing');
 const Story = require('../model/Story');
 const User = require('../model/User');
+const PushToken = require('../model/PushToken');
+const { sendPushNotification } = require('../utils/sendPushNotification');
 
 const giveWing = async (req, res) => {
     const { storyId } = req.body;
@@ -25,6 +27,14 @@ const giveWing = async (req, res) => {
         Story.findByIdAndUpdate(storyId, { $inc: { wingCount: 1 } }).exec(),
         User.findByIdAndUpdate(story.author, { $inc: { wingsEarned: 1 } }).exec()
     ]);
+
+    const authorTokenDocs = await PushToken.find({ user: story.author }).exec();
+    const authorTokens = authorTokenDocs.map(doc => doc.token);
+    sendPushNotification(
+        authorTokens,
+        'Someone gave you a wing! 🪽',
+        `Your story "${story.title}" inspired someone.`
+    ).catch(err => console.error('Push notification error:', err.message));
 
     res.status(201).json(wing);
 };

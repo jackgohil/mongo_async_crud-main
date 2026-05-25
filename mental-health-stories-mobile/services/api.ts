@@ -1,7 +1,8 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 
-const BASE_URL = 'http://localhost:3500';
+const BASE_URL = (Constants.expoConfig?.extra?.apiUrl as string) ?? 'http://localhost:3500';
 
 const api = axios.create({ baseURL: BASE_URL });
 
@@ -54,6 +55,27 @@ export const wingsAPI = {
     give: (storyId: string) => api.post('/wings', { storyId }),
     remove: (storyId: string) => api.delete(`/wings/${storyId}`),
     getMyWings: () => api.get('/wings/my'),
+};
+
+export const commentsAPI = {
+    getAll: (storyId: string) => api.get(`/stories/${storyId}/comments`),
+    create: (storyId: string, data: { content: string; isAnonymous?: boolean }) =>
+        api.post(`/stories/${storyId}/comments`, data),
+    delete: (storyId: string, commentId: string) =>
+        api.delete(`/stories/${storyId}/comments/${commentId}`),
+};
+
+export const reportsAPI = {
+    submit: (storyId: string, reason: string) =>
+        api.post('/reports', { storyId, reason }),
+};
+
+export const profileAPI = {
+    getMe: () => api.get('/profile/me'),
+    changePassword: (currentPassword: string, newPassword: string) =>
+        api.put('/profile/password', { currentPassword, newPassword }),
+    registerPushToken: (token: string, platform: string) =>
+        api.post('/profile/push-token', { token, platform }),
 };
 
 export default api;

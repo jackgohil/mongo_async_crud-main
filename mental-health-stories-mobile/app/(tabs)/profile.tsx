@@ -1,8 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Button, Card, Text } from 'react-native-paper';
+import {
+    ActivityIndicator,
+    Button,
+    Card,
+    Modal,
+    Portal,
+    Snackbar,
+    Text,
+    TextInput,
+} from 'react-native-paper';
 import { useRouter } from 'expo-router';
-import { storiesAPI } from '../../services/api';
+import { profileAPI, storiesAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { Story } from '../../components/StoryCard';
 
@@ -11,6 +20,14 @@ export default function ProfileScreen() {
     const router = useRouter();
     const [myStories, setMyStories] = useState<Story[]>([]);
     const [loading, setLoading] = useState(true);
+
+    // Change password modal state
+    const [pwdModalVisible, setPwdModalVisible] = useState(false);
+    const [currentPwd, setCurrentPwd] = useState('');
+    const [newPwd, setNewPwd] = useState('');
+    const [confirmPwd, setConfirmPwd] = useState('');
+    const [pwdLoading, setPwdLoading] = useState(false);
+    const [snack, setSnack] = useState('');
 
     useEffect(() => {
         const load = async () => {
@@ -32,8 +49,100 @@ export default function ProfileScreen() {
         await logout();
     };
 
+    const openPwdModal = () => {
+        setCurrentPwd('');
+        setNewPwd('');
+        setConfirmPwd('');
+        setPwdModalVisible(true);
+    };
+
+    const closePwdModal = () => {
+        setPwdModalVisible(false);
+    };
+
+    const handleChangePassword = async () => {
+        if (!currentPwd.trim() || !newPwd.trim() || !confirmPwd.trim()) {
+            setSnack('Please fill in all fields.');
+            return;
+        }
+        if (newPwd !== confirmPwd) {
+            setSnack('New passwords do not match.');
+            return;
+        }
+        if (newPwd.length < 6) {
+            setSnack('New password must be at least 6 characters.');
+            return;
+        }
+        setPwdLoading(true);
+        try {
+            await profileAPI.changePassword(currentPwd, newPwd);
+            setSnack('Password changed successfully.');
+            closePwdModal();
+        } catch (e: any) {
+            const msg = e?.response?.data?.message ?? 'Could not change password. Try again.';
+            setSnack(msg);
+        } finally {
+            setPwdLoading(false);
+        }
+    };
+
     return (
         <View style={styles.container}>
+            <Portal>
+                <Modal
+                    visible={pwdModalVisible}
+                    onDismiss={closePwdModal}
+                    contentContainerStyle={styles.modal}
+                >
+                    <Text variant="titleLarge" style={styles.modalTitle}>Change Password</Text>
+
+                    <TextInput
+                        mode="outlined"
+                        label="Current Password"
+                        value={currentPwd}
+                        onChangeText={setCurrentPwd}
+                        secureTextEntry
+                        style={styles.modalInput}
+                    />
+                    <TextInput
+                        mode="outlined"
+                        label="New Password"
+                        value={newPwd}
+                        onChangeText={setNewPwd}
+                        secureTextEntry
+                        style={styles.modalInput}
+                    />
+                    <TextInput
+                        mode="outlined"
+                        label="Confirm New Password"
+                        value={confirmPwd}
+                        onChangeText={setConfirmPwd}
+                        secureTextEntry
+                        style={styles.modalInput}
+                    />
+
+                    <View style={styles.modalButtons}>
+                        <Button
+                            mode="outlined"
+                            onPress={closePwdModal}
+                            style={styles.modalCancelBtn}
+                            disabled={pwdLoading}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            mode="contained"
+                            onPress={handleChangePassword}
+                            loading={pwdLoading}
+                            disabled={pwdLoading}
+                            style={styles.modalSaveBtn}
+                        >
+                            Save
+                        </Button>
+                    </View>
+                </Modal>
+            </Portal>
+
             <FlatList
                 data={myStories}
                 keyExtractor={(item) => item._id}
@@ -72,18 +181,32 @@ export default function ProfileScreen() {
                 }
                 ListFooterComponent={
                     loading ? <ActivityIndicator style={{ margin: 16 }} /> : (
-                        <Button
-                            mode="outlined"
-                            onPress={handleLogout}
-                            style={styles.logoutBtn}
-                            textColor="#e11d48"
-                        >
-                            Log Out
-                        </Button>
+                        <View>
+                            <Button
+                                mode="outlined"
+                                onPress={openPwdModal}
+                                style={styles.changePwdBtn}
+                                icon="lock-reset"
+                            >
+                                Change Password
+                            </Button>
+                            <Button
+                                mode="outlined"
+                                onPress={handleLogout}
+                                style={styles.logoutBtn}
+                                textColor="#e11d48"
+                            >
+                                Log Out
+                            </Button>
+                        </View>
                     )
                 }
                 contentContainerStyle={styles.list}
             />
+
+            <Snackbar visible={!!snack} onDismiss={() => setSnack('')} duration={3000}>
+                {snack}
+            </Snackbar>
         </View>
     );
 }
@@ -104,5 +227,18 @@ const styles = StyleSheet.create({
     meta: { color: '#888' },
     empty: { textAlign: 'center', color: '#888', marginTop: 24, marginHorizontal: 32 },
     list: { paddingBottom: 32 },
-    logoutBtn: { margin: 24, borderColor: '#e11d48' },
+    changePwdBtn: { margin: 24, marginBottom: 8, borderColor: '#6C63FF' },
+    logoutBtn: { marginHorizontal: 24, marginBottom: 24, borderColor: '#e11d48' },
+    // Modal styles
+    modal: {
+        backgroundColor: '#fff',
+        borderRadius: 16,
+        margin: 24,
+        padding: 24,
+    },
+    modalTitle: { fontWeight: '700', marginBottom: 20, textAlign: 'center' },
+    modalInput: { marginBottom: 12, backgroundColor: '#fff' },
+    modalButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12, marginTop: 8 },
+    modalCancelBtn: { borderColor: '#888' },
+    modalSaveBtn: { backgroundColor: '#6C63FF' },
 });
