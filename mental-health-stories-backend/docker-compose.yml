@@ -1,0 +1,23 @@
+services:
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    # No port exposed to host — only the api service needs it
+
+  api:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3500:3500"
+    environment:
+      DATABASE_URI: mongodb://mongodb:27017/mental_health_stories
+      ACCESS_TOKEN_SECRET: change_this_secret_before_production
+      REFRESH_TOKEN_SECRET: change_this_other_secret_before_production
+      PORT: 3500
+    depends_on:
+      - mongodb
+
+volumes:
+  mongo_data:
